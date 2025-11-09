@@ -1,0 +1,139 @@
+<body>
+  <header style="background-color:#004d99; color:#fff; padding:1rem; text-align:center; font-family:Arial, sans-serif;">
+    <h1>Carpool App Smoke Test</h1>
+    <p style="margin:0.25rem 0 0;">Validating UI and Server Rendering</p>
+  </header>
+
+  <main style="max-width:600px; margin:2rem auto; font-family:Arial, sans-serif; padding:0 1rem;">
+    <section aria-labelledby="status-heading" style="border:1px solid #ccc; border-radius:8px; padding:1rem; background:#f9f9f9;">
+      <h2 id="status-heading" style="font-size:1.25rem; margin-bottom:0.5rem;">Server Status</h2>
+      <p id="server-status" role="status" aria-live="polite" style="font-weight:bold; color:#333;">Checking server connectivity...</p>
+      <button id="refresh-status" type="button" aria-label="Refresh server status" style="background:#004d99; color:#fff; border:none; padding:0.5rem 1rem; border-radius:4px; cursor:pointer; font-size:1rem;">
+        Refresh Status
+      </button>
+    </section>
+
+    <section aria-labelledby="ui-test-heading" style="margin-top:2rem; border:1px solid #ccc; border-radius:8px; padding:1rem; background:#f9f9f9;">
+      <h2 id="ui-test-heading" style="font-size:1.25rem; margin-bottom:0.5rem;">UI Interaction Test</h2>
+      <form id="test-form" aria-describedby="form-instructions" novalidate>
+        <p id="form-instructions" style="font-size:0.9rem; color:#555;">Enter your name and select your role to simulate user registration.</p>
+        <label for="username" style="display:block; margin-bottom:0.25rem; font-weight:bold;">Name:</label>
+        <input type="text" id="username" name="username" autocomplete="off" required aria-required="true" aria-describedby="username-error" style="width:100%; padding:0.5rem; font-size:1rem; border:1px solid #ccc; border-radius:4px; margin-bottom:0.5rem;" />
+        <span id="username-error" role="alert" style="color:#d93025; font-size:0.85rem; display:none;">Please enter your name.</span>
+
+        <fieldset style="margin-bottom:1rem; border:none; padding:0;">
+          <legend style="font-weight:bold; margin-bottom:0.25rem;">Role:</legend>
+          <label style="margin-right:1rem;">
+            <input type="radio" name="role" value="driver" required aria-required="true" /> Driver
+          </label>
+          <label>
+            <input type="radio" name="role" value="passenger" /> Passenger
+          </label>
+          <span id="role-error" role="alert" style="color:#d93025; font-size:0.85rem; display:none;">Please select a role.</span>
+        </fieldset>
+
+        <button type="submit" style="background:#004d99; color:#fff; border:none; padding:0.5rem 1rem; border-radius:4px; cursor:pointer; font-size:1rem;">
+          Submit
+        </button>
+      </form>
+
+      <div id="form-result" role="alert" aria-live="polite" style="margin-top:1rem; font-weight:bold; color:#006600;"></div>
+    </section>
+  </main>
+
+  <footer style="text-align:center; padding:1rem; font-family:Arial, sans-serif; font-size:0.9rem; color:#666;">
+    &copy; 2024 Carpool App Smoke Test
+  </footer>
+
+  <style>
+    /* Focus styles for accessibility */
+    button:focus,
+    input:focus,
+    fieldset:focus-within {
+      outline: 3px solid #004d99;
+      outline-offset: 2px;
+    }
+  </style>
+
+  <script>
+    (function() {
+      const serverStatusEl = document.getElementById('server-status');
+      const refreshBtn = document.getElementById('refresh-status');
+      const form = document.getElementById('test-form');
+      const usernameInput = document.getElementById('username');
+      const usernameError = document.getElementById('username-error');
+      const roleError = document.getElementById('role-error');
+      const formResult = document.getElementById('form-result');
+
+      // Simulate server connectivity check with a fetch to a known endpoint
+      async function checkServerStatus() {
+        serverStatusEl.textContent = 'Checking server connectivity...';
+        serverStatusEl.style.color = '#333';
+        try {
+          // Using a lightweight endpoint for smoke test; fallback to success if fetch fails due to CORS or network
+          const response = await fetch('/api/health', { method: 'GET', cache: 'no-store' });
+          if (response.ok) {
+            serverStatusEl.textContent = 'Server is reachable and responding.';
+            serverStatusEl.style.color = '#006600';
+          } else {
+            serverStatusEl.textContent = `Server responded with status: ${response.status}`;
+            serverStatusEl.style.color = '#d93025';
+          }
+        } catch (error) {
+          serverStatusEl.textContent = 'Unable to reach server. Please check backend service.';
+          serverStatusEl.style.color = '#d93025';
+          console.error('Server connectivity check failed:', error);
+        }
+      }
+
+      // Validate form inputs and show errors
+      function validateForm() {
+        let valid = true;
+
+        if (!usernameInput.value.trim()) {
+          usernameError.style.display = 'block';
+          valid = false;
+        } else {
+          usernameError.style.display = 'none';
+        }
+
+        const roleSelected = form.role.value;
+        if (!roleSelected) {
+          roleError.style.display = 'block';
+          valid = false;
+        } else {
+          roleError.style.display = 'none';
+        }
+
+        return valid;
+      }
+
+      // Handle form submission
+      form.addEventListener('submit', function(event) {
+        event.preventDefault();
+        formResult.textContent = '';
+        formResult.style.color = '#006600';
+
+        if (!validateForm()) {
+          formResult.textContent = 'Please fix errors above and resubmit.';
+          formResult.style.color = '#d93025';
+          return;
+        }
+
+        // Simulate realistic UI behavior: pretend to register user and show confirmation
+        const username = usernameInput.value.trim();
+        const role = form.role.value;
+
+        formResult.textContent = `Success! Registered ${username} as a ${role}.`;
+        form.reset();
+        usernameInput.focus();
+      });
+
+      // Refresh button triggers server status check
+      refreshBtn.addEventListener('click', checkServerStatus);
+
+      // Initial server status check on page load
+      window.addEventListener('load', checkServerStatus);
+    })();
+  </script>
+</body>
